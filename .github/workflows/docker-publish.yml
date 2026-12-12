@@ -16,7 +16,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ananya2greeshma/prog6
+          images: nandinim007/nodejs-apps
 
   build_and_push:
     name: Build and Push Docker image
