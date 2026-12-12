@@ -1,44 +1,41 @@
-
-name: Build and Push Docker Image
+name: Publish Docker Image
 
 on:
   push:
-    branches:
-      - main
+    branches: ['main']
 
 jobs:
-  build-and-push:
-    name: Build and Push to Docker Hub
+  prepare_metadata:
+    name: Prepare Docker metadata
     runs-on: ubuntu-latest
-
+    outputs:
+      tags: ${{ steps.meta.outputs.tags }}
+      labels: ${{ steps.meta.outputs.labels }}
     steps:
-      # 1. Checkout source code
-      - name: Checkout repository
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ananya2greeshma/prog6
+
+  build_and_push:
+    name: Build and Push Docker image
+    needs: prepare_metadata
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
         uses: actions/checkout@v4
 
-      # 2. Login to Docker Hub
-      - name: Login to Docker Hub
+      - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      # 3. Extract Docker image metadata
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: nandinim007/nodejs-apps
-          tags: |
-            type=raw,value=latest
-            type=sha,prefix=
-
-      # 4. Build and Push Docker image
-      - name: Build and Push Docker Image
-        uses: docker/build-push-action@v6
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
         with:
           context: .
-          file: ./Dockerfile
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ needs.prepare_metadata.outputs.tags }}
+          labels: ${{ needs.prepare_metadata.outputs.labels }}
